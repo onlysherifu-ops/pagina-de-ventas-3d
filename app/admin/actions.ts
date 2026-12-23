@@ -1,0 +1,66 @@
+'use server'
+
+import { randomUUID } from 'node:crypto'
+import { headers } from 'next/headers'
+import { redirect } from 'next/navigation'
+import { revalidatePath } from 'next/cache'
+import { neon } from '@neondatabase/serverless'
+import { put } from '@vercel/blob'
+import { abrirSesion, cerrarSesion, configurado, esAdmin, iguales } from '@/lib/auth'
+
+const db = () => neon(process.env.DATABASE_URL!)
+const campo = (f: FormData, n: string, max = 300) => String(f.get(n) ?? '').trim().slice(0, max)
+
+export async function entrar(f: FormData) {
+  if (!configurado()) redirect('/admin')
+  const sql = db()
+  const ip = (await headers()).get('x-forwarded-for')?.split(',')[0] ?? 'local'
+  // Máximo 5 intentos fallidos cada 15 minutos
+  const [{ n }] = await sql`select count(*)::int as n from intentos where ip = ${ip} and fecha > now() - interval '15 minutes'`
+  if (n >= 5) redirect('/admin?error=espera')
+  const okCorreo = iguales(campo(f, 'correo').toLowerCase(), process.env.ADMIN_EMAIL!.toLowerCase())
+  const okClave = iguales(String(f.get('clave') ?? ''), process.env.ADMIN_PASSWORD!)
+  if (!okCorreo || !okClave) {
+    await sql`insert into intentos (ip) values (${ip})`
+    redirect('/admin?error=datos')
+  }
+  await abrirSesion()
+  redirect('/admin')
+}
+
+export async function salir() {
+  await cerrarSesion()
+  redirect('/admin')
+}
+
+export async function guardar(f: FormData) {
+  if (!(await esAdmin())) redirect('/admin')
+  const id = campo(f, 'id') || randomUUID()
+  const nombre = campo(f, 'nombre', 100)
+  const categoria = campo(f, 'categoria', 40)
+  const detalle = campo(f, 'detalle')
+  const precio = Number(campo(f, 'precio'))
+  if (!nombre || !categoria || !Number.isInteger(precio) || precio < 1) redirect('/admin?error=producto')
+  let foto = ''
+  const archivo = f.get('foto')
+  if (archivo instanceof File && archivo.size > 0) {
+    const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[archivo.type]
+    if (!ext || archivo.size > 4_000_000) redirect('/admin?error=foto')
+    foto = (await put(`productos/${randomUUID()}.${ext}`, archivo, { access: 'public' })).url
+  }
+  await db()`insert into productos (id, nombre, categoria, precio, detalle, foto)
+    values (${id}, ${nombre}, ${categoria}, ${precio}, ${detalle}, ${foto || '/placeholder.jpg'})
+    on conflict (id) do update set nombre = excluded.nombre, categoria = excluded.categoria,
+      precio = excluded.precio, detalle = excluded.detalle,
+      foto = case when ${foto} = '' then productos.foto else excluded.foto end`
+  revalidatePath('/')
+  redirect('/admin')
+}
+
+export async function borrar(f: FormData) {
+  if (!(await esAdmin())) redirect('/admin')
+  if (f.get('seguro') !== 'on') redirect('/admin?error=confirmar')
+  await db()`delete from productos where id = ${campo(f, 'id')}`
+  revalidatePath('/')
+  redirect('/admin')
+}
