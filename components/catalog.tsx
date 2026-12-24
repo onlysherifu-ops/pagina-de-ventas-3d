@@ -27,39 +27,50 @@ export function Catalog() {
       limpiar(`${p.nombre} ${p.categoria} ${p.detalle}`).includes(texto),
   )
 
+  function filtrar(c: string, b: string) {
+    setCategoria(c)
+    setBusqueda(b)
+    setCuantos(POR_TANDA)
+  }
+
   return (
     <section id="catalogo" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">
       <h2 className="font-serif text-4xl">Catálogo</h2>
       <p className="text-muted-foreground">Precios por unidad. Colores a elección según stock de filamento.</p>
 
-      <div className="sticky top-[76px] z-20 -mx-4 mt-4 flex flex-col gap-3 bg-background px-4 py-3 md:flex-row md:items-center">
-        <label className="relative md:w-72">
+      <div className="md:mt-6 md:grid md:grid-cols-[14rem_1fr] md:items-start md:gap-8">
+      <div className="sticky top-[76px] z-20 -mx-4 mt-4 flex gap-2 bg-background px-4 py-3 md:top-[92px] md:mx-0 md:mt-0 md:max-h-[calc(100dvh-108px)] md:flex-col md:overflow-y-auto md:p-0">
+        <label className="relative min-w-0 flex-1 md:flex-none">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2" aria-hidden="true" />
           <input
             type="search"
             value={busqueda}
-            onChange={(e) => {
-              setBusqueda(e.target.value)
-              setCuantos(POR_TANDA)
-            }}
-            placeholder="Buscar producto"
+            onChange={(e) => filtrar(categoria, e.target.value)}
+            placeholder="Buscar"
             aria-label="Buscar producto"
-            className="w-full rounded-full border-2 border-primary bg-card py-2 pl-9 pr-4"
+            className="w-full rounded-full border-2 border-primary bg-card py-2 pl-9 pr-3"
           />
         </label>
-        <div role="group" aria-label="Filtrar por categoría" className="flex gap-2 overflow-x-auto">
+        <select
+          value={categoria}
+          onChange={(e) => filtrar(e.target.value, busqueda)}
+          aria-label="Categoría"
+          className="w-36 rounded-full border-2 border-primary bg-card px-3 py-2 font-bold md:hidden"
+        >
+          {categorias.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <div role="group" aria-label="Categorías" className="hidden flex-col gap-1 md:flex">
           {categorias.map((c) => (
             <button
               key={c}
               type="button"
               aria-pressed={categoria === c}
-              onClick={() => {
-                setCategoria(c)
-                setCuantos(POR_TANDA)
-              }}
+              onClick={() => filtrar(c, busqueda)}
               className={cn(
-                'shrink-0 rounded-full border-2 border-primary px-4 py-1.5 text-sm font-bold',
-                categoria === c ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted',
+                'rounded-lg px-3 py-2 text-left font-bold',
+                categoria === c ? 'bg-primary text-primary-foreground' : 'hover:bg-muted',
               )}
             >
               {c}
@@ -67,10 +78,11 @@ export function Catalog() {
           ))}
         </div>
       </div>
+      <div>
 
       {filtrados.length === 0 && <p className="mt-8">No encontramos productos con esa búsqueda.</p>}
 
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
         {filtrados.slice(0, cuantos).map((p) => (
           <li key={p.id} className="flex flex-col overflow-hidden rounded-2xl border-2 border-primary bg-card">
             <button type="button" onClick={() => setAbierto(p)} className="flex flex-1 flex-col text-left">
@@ -102,6 +114,9 @@ export function Catalog() {
           </button>
         </div>
       )}
+
+      </div>
+      </div>
 
       {abierto && <Ficha p={abierto} cerrar={() => setAbierto(null)} />}
     </section>
