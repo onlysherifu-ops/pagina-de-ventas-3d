@@ -29,27 +29,21 @@ export function fechaChile(fecha = new Date()) {
   return fecha.toLocaleString('es-CL', { timeZone: 'America/Santiago' })
 }
 
-export async function enviarCorreo(req: Request, campos: Record<string, string>) {
-  const origin = req.headers.get('origin') ?? new URL(req.url).origin
+// Los avisos se envían al bot de Telegram
+export async function enviarCorreo(_req: Request, campos: Record<string, string>) {
+  const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chat } = process.env
+  const text = [campos._subject, ...Object.entries(campos)
+    .filter(([k]) => !k.startsWith('_'))
+    .map(([k, v]) => `${k}: ${v}`)].join('\n').slice(0, 4000)
   try {
-    const res = await fetch(`https://formsubmit.co/ajax/${CORREO_DESTINO}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Origin: origin,
-        Referer: `${origin}/`,
-      },
-      body: JSON.stringify({ _template: 'box', _captcha: 'false', ...campos }),
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chat, text }),
     })
-    const data = (await res.json().catch(() => null)) as { success?: string | boolean } | null
-    if (!res.ok || !data || String(data.success) !== 'true') {
-      console.error('[correo] FormSubmit rechazó el envío', res.status, data)
-      return false
-    }
-    return true
+    if (!r.ok) console.error('[cotizacion] Telegram respondió', r.status)
+    return r.ok
   } catch (err) {
-    console.error('[correo] Error enviando correo', err)
+    console.error('[cotizacion] Error enviando aviso', err)
     return false
   }
 }
