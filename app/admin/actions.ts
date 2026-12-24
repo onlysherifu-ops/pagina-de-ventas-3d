@@ -41,25 +41,23 @@ export async function guardar(f: FormData) {
   const detalle = campo(f, 'detalle')
   const precio = Number(campo(f, 'precio'))
   if (!nombre || !categoria || !Number.isInteger(precio) || precio < 1) redirect('/admin?error=producto')
-  let foto = ''
-  const archivo = f.get('foto')
-  if (archivo instanceof File && archivo.size > 0) {
-    const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as Record<string, string>)[archivo.type]
-    if (!ext || archivo.size > 4_000_000) redirect('/admin?error=foto')
-    foto = (await put(`productos/${randomUUID()}.${ext}`, archivo, { access: 'public' })).url
-  }
-  const nuevas = f.getAll('extras').filter((x): x is File => x instanceof File && x.size > 0)
-  const peso = nuevas.reduce((s, x) => s + x.size, archivo instanceof File ? archivo.size : 0)
-  if (nuevas.length > 5 || peso > 4_000_000 || nuevas.some((x) => !['image/jpeg', 'image/png', 'image/webp'].includes(x.type))) redirect('/admin?error=foto')
-  const extras = await Promise.all(nuevas.map(async (x) =>
+  const nuevas = f.getAll('nuevas').filter((x): x is File => x instanceof File && x.size > 0)
+  const quitar = f.getAll('quitar').map(String)
+  const actuales = f.getAll('actuales').map(String)
+  const malas = nuevas.some((x) => !['image/jpeg', 'image/png', 'image/webp'].includes(x.type))
+  const peso = nuevas.reduce((t, x) => t + x.size, 0)
+  if (malas || peso > 4_000_000 || actuales.filter((u) => !quitar.includes(u)).length + nuevas.length > 6) redirect('/admin?error=foto')
+  const subidas = await Promise.all(nuevas.map(async (x) =>
     (await put(`productos/${randomUUID()}.${x.type.split('/')[1]}`, x, { access: 'public' })).url))
-  const cambiarExtras = extras.length > 0 || f.get('quitar') === 'on'
+  const lista = [...actuales.filter((u) => !quitar.includes(u)), ...subidas]
+  const portada = String(f.get('portada') ?? '')
+  const elegida = portada.startsWith('nueva:') ? subidas[Number(portada.slice(6))] : portada
+  const foto = lista.includes(elegida) ? elegida : (lista[0] ?? '/placeholder.jpg')
+  const extras = lista.filter((u) => u !== foto)
   await db()`insert into productos (id, nombre, categoria, precio, detalle, foto, extras)
-    values (${id}, ${nombre}, ${categoria}, ${precio}, ${detalle}, ${foto || '/placeholder.jpg'}, ${extras})
+    values (${id}, ${nombre}, ${categoria}, ${precio}, ${detalle}, ${foto}, ${extras})
     on conflict (id) do update set nombre = excluded.nombre, categoria = excluded.categoria,
-      precio = excluded.precio, detalle = excluded.detalle,
-      extras = case when ${cambiarExtras} then excluded.extras else productos.extras end,
-      foto = case when ${foto} = '' then productos.foto else excluded.foto end`
+      precio = excluded.precio, detalle = excluded.detalle, foto = excluded.foto, extras = excluded.extras`
   revalidatePath('/')
   redirect('/admin')
 }

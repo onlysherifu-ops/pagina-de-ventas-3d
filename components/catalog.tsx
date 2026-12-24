@@ -75,7 +75,7 @@ function ProductCard({ id }: { id: string }) {
       )}
       <div className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="font-serif text-lg leading-snug">{p.nombre}</h3>
-        <p className="text-sm leading-relaxed text-muted-foreground">{p.detalle}</p>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{p.detalle}</p>
         <p className="mt-auto pt-2 text-2xl font-extrabold">{formatoCLP(p.precio)}</p>
         <button
           type="button"
