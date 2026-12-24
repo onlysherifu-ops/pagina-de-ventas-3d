@@ -1,7 +1,6 @@
 import { ENVIOS, formatoCLP } from '@/lib/products'
 import { getProductos } from '@/lib/get-productos'
 
-const CORREO_DESTINO = 'ilyon3d@gmail.com'
 const MAX_POR_PRODUCTO = 20
 
 type Body = {
@@ -106,59 +105,40 @@ export async function POST(req: Request) {
     .join('\n')
   const direccion = [calle, depto, comuna, ciudad, region].filter(Boolean).join(', ')
 
-  const origin = req.headers.get('origin') ?? new URL(req.url).origin
+  const { TELEGRAM_BOT_TOKEN: token, TELEGRAM_CHAT_ID: chat, CORREO_SCRIPT_URL: url, CORREO_CLAVE: clave } = process.env
+  const aviso = [`Nuevo pedido ${numero}`, detalle, `Subtotal: ${formatoCLP(subtotal)}`,
+    `Cliente: ${nombre}`, `WhatsApp: ${whatsapp}`, `Correo: ${email}`, `Dirección: ${direccion}`,
+    `Envío: ${envio}`, `Comentario: ${comentario || '-'}`].join('\n')
 
-  try {
-    const res = await fetch(`https://formsubmit.co/ajax/${CORREO_DESTINO}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        Origin: origin,
-        Referer: `${origin}/`,
-      },
-      body: JSON.stringify({
-        _subject: `Nuevo pedido ${numero} - ${nombre} - ${formatoCLP(subtotal)}`,
-        _template: 'box',
-        _captcha: 'false',
-        _replyto: email,
-        'N° de pedido': numero,
-        Fecha: fecha,
-        Productos: detalle,
-        'Subtotal (sin envío)': formatoCLP(subtotal),
-        Cliente: nombre,
-        Correo: email,
-        WhatsApp: whatsapp,
-        Dirección: direccion,
-        Envío: envio,
-        Comentario: comentario || '(sin comentario)',
-        Estado: 'Pendiente de pago',
-      }),
+  const telegram = async () => {
+    if (!token || !chat) { console.error('[pedido] faltan variables de Telegram'); return false }
+    const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chat, text: aviso.slice(0, 4000) }),
     })
-    const data = (await res.json().catch(() => null)) as { success?: string | boolean; message?: string } | null
-    if (!res.ok || !data || String(data.success) !== 'true') {
-      console.error('[pedido] FormSubmit rechazó el envío', res.status, data)
-      return Response.json(
-        { ok: false, error: 'No pudimos enviar el pedido. Intenta otra vez o escríbenos por WhatsApp.' },
-        { status: 502 },
-      )
-    }
-  } catch (err) {
-    console.error('[pedido] Error enviando correo', err)
-    return Response.json(
-      { ok: false, error: 'No pudimos enviar el pedido. Intenta otra vez o escríbenos por WhatsApp.' },
-      { status: 502 },
-    )
+    if (!r.ok) console.error('[pedido] Telegram respondió', r.status)
+    return r.ok
   }
-
-  const { CORREO_SCRIPT_URL: url, CORREO_CLAVE: clave } = process.env
-  if (url && clave) {
-    await fetch(url, {
+  const correo = async () => {
+    if (!url || !clave) { console.error('[pedido] faltan variables de correo'); return false }
+    const r = await fetch(url, {
       method: 'POST',
       body: JSON.stringify({ clave, correo: email, nombre, numero, fecha, direccion, envio,
         subtotal: formatoCLP(subtotal),
         lineas: lineas.map((l) => `${l.nombre} x${l.cantidad}: ${formatoCLP(l.total)}`) }),
-    }).catch((e) => console.error('[pedido] comprobante no enviado', e))
+    })
+    const texto = await r.text()
+    if (texto !== 'ok') console.error('[pedido] correo falló', r.status, texto.slice(0, 100))
+    return texto === 'ok'
+  }
+
+  const resultados = await Promise.allSettled([telegram(), correo()])
+  if (!resultados.some((x) => x.status === 'fulfilled' && x.value)) {
+    console.error('[pedido] no salió ningún aviso', resultados)
+    return Response.json(
+      { ok: false, error: 'No pudimos enviar el pedido. Intenta otra vez o escríbenos por WhatsApp.' },
+      { status: 502 },
+    )
   }
 
   return Response.json({ ok: true, numero, subtotal })
