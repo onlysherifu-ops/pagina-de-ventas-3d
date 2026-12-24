@@ -48,10 +48,17 @@ export async function guardar(f: FormData) {
     if (!ext || archivo.size > 4_000_000) redirect('/admin?error=foto')
     foto = (await put(`productos/${randomUUID()}.${ext}`, archivo, { access: 'public' })).url
   }
-  await db()`insert into productos (id, nombre, categoria, precio, detalle, foto)
-    values (${id}, ${nombre}, ${categoria}, ${precio}, ${detalle}, ${foto || '/placeholder.jpg'})
+  const nuevas = f.getAll('extras').filter((x): x is File => x instanceof File && x.size > 0)
+  const peso = nuevas.reduce((s, x) => s + x.size, archivo instanceof File ? archivo.size : 0)
+  if (nuevas.length > 5 || peso > 4_000_000 || nuevas.some((x) => !['image/jpeg', 'image/png', 'image/webp'].includes(x.type))) redirect('/admin?error=foto')
+  const extras = await Promise.all(nuevas.map(async (x) =>
+    (await put(`productos/${randomUUID()}.${x.type.split('/')[1]}`, x, { access: 'public' })).url))
+  const cambiarExtras = extras.length > 0 || f.get('quitar') === 'on'
+  await db()`insert into productos (id, nombre, categoria, precio, detalle, foto, extras)
+    values (${id}, ${nombre}, ${categoria}, ${precio}, ${detalle}, ${foto || '/placeholder.jpg'}, ${extras})
     on conflict (id) do update set nombre = excluded.nombre, categoria = excluded.categoria,
       precio = excluded.precio, detalle = excluded.detalle,
+      extras = case when ${cambiarExtras} then excluded.extras else productos.extras end,
       foto = case when ${foto} = '' then productos.foto else excluded.foto end`
   revalidatePath('/')
   redirect('/admin')

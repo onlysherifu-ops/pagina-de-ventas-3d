@@ -12,7 +12,7 @@ const ERRORES: Record<string, string> = {
   datos: 'Correo o contraseña incorrectos.',
   espera: 'Demasiados intentos. Espera 15 minutos.',
   producto: 'Revisa nombre, categoría y precio (solo números).',
-  foto: 'La foto debe ser JPG, PNG o WEBP de menos de 4 MB.',
+  foto: 'Usa JPG, PNG o WEBP. Máximo 5 extras y 4 MB en total por guardado.',
   nada: 'Selecciona al menos un producto.',
   confirmar: 'Marca la casilla para borrar.',
 }
@@ -74,7 +74,9 @@ function Formulario({ p }: { p?: Product }) {
       <input className={input} name="categoria" placeholder="Categoría" aria-label="Categoría" defaultValue={p?.categoria} required />
       <input className={input} name="precio" type="number" min="1" placeholder="Precio en pesos" aria-label="Precio" defaultValue={p?.precio} required />
       <textarea className={input} name="detalle" placeholder="Descripción" aria-label="Descripción" defaultValue={p?.detalle} />
-      <label>Foto <input name="foto" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+      <label>Más fotos (hasta 5) <input name="extras" type="file" multiple accept="image/jpeg,image/png,image/webp" /></label>
+      {p && <label><input type="checkbox" name="quitar" /> Quitar las fotos extra</label>}
+      <label>Foto principal <input name="foto" type="file" accept="image/jpeg,image/png,image/webp" /></label>
       <button className={boton}>Guardar</button>
     </form>
   )

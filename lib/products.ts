@@ -5,6 +5,7 @@ export type Product = {
   precio: number
   detalle: string
   foto: string
+  extras?: string[]
 }
 
 // Edita aquí tus productos. El precio va en pesos chilenos, sin puntos.

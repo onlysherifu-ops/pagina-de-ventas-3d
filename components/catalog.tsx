@@ -51,16 +51,28 @@ export function Catalog() {
 function ProductCard({ id }: { id: string }) {
   const p = useProductos().find((x) => x.id === id)!
   const { add, lines } = useCart()
+  const [foto, setFoto] = useState(p.foto)
+  const fotos = [p.foto, ...(p.extras ?? [])]
   const enCarrito = lines.find((l) => l.product.id === id)?.cantidad ?? 0
 
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl border-[3px] border-primary bg-card">
       <div className="relative aspect-square bg-accent">
-        <Image src={p.foto} alt={p.nombre} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+        <Image src={fotos.includes(foto) ? foto : p.foto} alt={p.nombre} fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
         <span className="absolute left-3 top-3 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground">
           {p.categoria}
         </span>
       </div>
+      {fotos.length > 1 && (
+        <div className="flex gap-2 overflow-x-auto p-2">
+          {fotos.map((url, i) => (
+            <button key={url} type="button" onClick={() => setFoto(url)} aria-label={`Ver foto ${i + 1}`} aria-pressed={foto === url}
+              className="relative size-14 shrink-0 overflow-hidden rounded-lg border-2 border-primary">
+              <Image src={url} alt="" fill sizes="56px" className="object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="font-serif text-lg leading-snug">{p.nombre}</h3>
         <p className="text-sm leading-relaxed text-muted-foreground">{p.detalle}</p>
