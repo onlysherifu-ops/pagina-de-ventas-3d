@@ -20,7 +20,12 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const { error } = await searchParams
   const aviso = error && <p role="alert" className="font-bold text-red-700">{ERRORES[error]}</p>
   if (!configurado())
-    return <main className="p-6">Falta configurar las variables de entorno (revisa ADMIN.md).</main>
+    return <main className="p-6">Falta o es muy corta: {[
+      !process.env.ADMIN_EMAIL && 'ADMIN_EMAIL',
+      (process.env.ADMIN_PASSWORD ?? '').length < 14 && 'ADMIN_PASSWORD (14+)',
+      (process.env.SESSION_SECRET ?? '').length < 32 && 'SESSION_SECRET (32+)',
+      !process.env.DATABASE_URL && 'DATABASE_URL',
+    ].filter(Boolean).join(', ')}</main>
   if (!(await esAdmin()))
     return (
       <main className="mx-auto max-w-sm p-6">
