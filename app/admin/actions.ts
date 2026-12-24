@@ -64,3 +64,18 @@ export async function borrar(f: FormData) {
   revalidatePath('/')
   redirect('/admin')
 }
+
+export async function lote(f: FormData) {
+  if (!(await esAdmin())) redirect('/admin')
+  const ids = f.getAll('ids').map(String)
+  const accion = f.get('accion')
+  if (ids.length === 0) redirect('/admin?error=nada')
+  if (accion === 'borrar') {
+    if (f.get('seguro') !== 'on') redirect('/admin?error=confirmar')
+    await db()`delete from productos where id = any(${ids})`
+  } else {
+    await db()`update productos set oculto = ${accion === 'ocultar'} where id = any(${ids})`
+  }
+  revalidatePath('/')
+  redirect('/admin')
+}

@@ -1,7 +1,7 @@
 import { configurado, esAdmin } from '@/lib/auth'
 import { getProductos } from '@/lib/get-productos'
 import type { Product } from '@/lib/products'
-import { borrar, entrar, guardar, salir } from './actions'
+import { entrar, lote, guardar, salir } from './actions'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Administración', robots: { index: false, follow: false } }
@@ -13,6 +13,7 @@ const ERRORES: Record<string, string> = {
   espera: 'Demasiados intentos. Espera 15 minutos.',
   producto: 'Revisa nombre, categoría y precio (solo números).',
   foto: 'La foto debe ser JPG, PNG o WEBP de menos de 4 MB.',
+  nada: 'Selecciona al menos un producto.',
   confirmar: 'Marca la casilla para borrar.',
 }
 
@@ -38,7 +39,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         </form>
       </main>
     )
-  const productos = await getProductos()
+  const productos = await getProductos(true)
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
       <form action={salir}><button className={boton}>Cerrar sesión</button></form>
@@ -46,16 +47,20 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
       <h1 className="font-serif text-3xl">Nuevo producto</h1>
       <Formulario />
       <h2 className="font-serif text-2xl">Tu catálogo</h2>
+      <form id="lote" action={lote} className="flex flex-wrap items-center gap-3">
+        <button className={boton} name="accion" value="ocultar">Ocultar</button>
+        <button className={boton} name="accion" value="mostrar">Mostrar</button>
+        <button className={boton} name="accion" value="borrar">Borrar</button>
+        <label><input type="checkbox" name="seguro" /> Sí, borrar para siempre</label>
+      </form>
       {productos.map((p) => (
-        <details key={p.id} className="rounded-xl border-2 border-primary p-3">
-          <summary className="font-bold">{p.nombre} (${p.precio})</summary>
-          <Formulario p={p} />
-          <form action={borrar} className="mt-3 flex items-center gap-3">
-            <input type="hidden" name="id" value={p.id} />
-            <label><input type="checkbox" name="seguro" /> Sí, borrar</label>
-            <button className={boton}>Borrar</button>
-          </form>
-        </details>
+        <div key={p.id} className="flex items-start gap-3">
+          <input type="checkbox" name="ids" value={p.id} form="lote" aria-label={`Seleccionar ${p.nombre}`} className="mt-4 size-5" />
+          <details className="flex-1 rounded-xl border-2 border-primary p-3">
+            <summary className="font-bold">{p.nombre} (${p.precio}){p.oculto ? ' · OCULTO' : ''}</summary>
+            <Formulario p={p} />
+          </details>
+        </div>
       ))}
     </main>
   )
