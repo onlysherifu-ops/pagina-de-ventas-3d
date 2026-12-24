@@ -151,5 +151,15 @@ export async function POST(req: Request) {
     )
   }
 
+  const { CORREO_SCRIPT_URL: url, CORREO_CLAVE: clave } = process.env
+  if (url && clave) {
+    await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ clave, correo: email, nombre, numero, fecha, direccion, envio,
+        subtotal: formatoCLP(subtotal),
+        lineas: lineas.map((l) => `${l.nombre} x${l.cantidad}: ${formatoCLP(l.total)}`) }),
+    }).catch((e) => console.error('[pedido] comprobante no enviado', e))
+  }
+
   return Response.json({ ok: true, numero, subtotal })
 }
