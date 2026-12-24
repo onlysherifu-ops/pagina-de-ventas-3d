@@ -34,7 +34,7 @@ export function SiteHeader() {
           className="ml-auto flex items-center gap-2 rounded-lg bg-accent px-4 py-2 font-bold text-accent-foreground md:ml-2"
         >
           <ShoppingBag className="size-5" aria-hidden="true" />
-          <span>Carrito</span>
+          <span className="sr-only lg:not-sr-only">Carrito</span>
           <span className="min-w-6 rounded-full bg-primary px-2 text-sm text-primary-foreground">
             {totalUnidades}
           </span>
