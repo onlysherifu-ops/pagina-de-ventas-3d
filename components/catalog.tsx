@@ -174,7 +174,7 @@ function Ficha({ p, cerrar }: { p: Product; cerrar: () => void }) {
       aria-label={p.nombre}
       className="m-auto max-h-[90dvh] w-[min(94vw,56rem)] overflow-y-auto rounded-2xl border-2 border-primary bg-card p-0 text-foreground backdrop:bg-black/70"
     >
-      <div className="grid gap-4 p-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
         <button
           type="button"
           onClick={() => ref.current?.close()}
