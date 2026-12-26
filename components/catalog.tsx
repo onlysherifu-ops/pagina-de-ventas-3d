@@ -9,6 +9,17 @@ import { useCart } from './cart-context'
 import { cn } from '@/lib/utils'
 
 const POR_TANDA = 12
+const TONOS: Record<string, string> = {
+  negro: '#111', blanco: '#fff', gris: '#888', plateado: '#c0c0c0', dorado: '#d4af37',
+  rojo: '#d32f2f', rosa: '#f48fb1', rosado: '#f48fb1', fucsia: '#e91e8c', naranja: '#f57c00', naranjo: '#f57c00',
+  amarillo: '#fdd835', verde: '#388e3c', 'verde claro': '#8bc34a', celeste: '#81d4fa', turquesa: '#26c6da',
+  azul: '#1565c0', violeta: '#7e57c2', morado: '#6a1b9a', lila: '#ce93d8', cafe: '#6d4c41', beige: '#e0c9a6',
+  multicolor: 'linear-gradient(135deg, red, yellow, green, blue, violet)',
+}
+// Nombres sin acentos; si no está en la lista, muestra un cuadro rayado
+const muestra = (c: string) =>
+  TONOS[c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()] ??
+  'repeating-linear-gradient(45deg, #ccc 0 3px, #fff 3px 6px)'
 // Para que "lampara" encuentre "Lámpara"
 const limpiar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
@@ -206,7 +217,8 @@ function Ficha({ p, cerrar }: { p: Product; cerrar: () => void }) {
             <div role="group" aria-label="Color" className="flex flex-wrap gap-2">
               {p.colores.map((c) => (
                 <button key={c} type="button" aria-pressed={color === c} onClick={() => setColor(c)}
-                  className={cn('rounded-full border-2 border-primary px-4 py-1.5 text-sm font-bold', color === c && 'bg-primary text-primary-foreground')}>{c}</button>
+                  className={cn('rounded-full border-2 border-primary px-4 py-1.5 text-sm font-bold', color === c && 'bg-primary text-primary-foreground')}>
+                  <span aria-hidden="true" style={{ background: muestra(c) }} className="mr-2 inline-block size-4 rounded border border-current align-middle" />{c}</button>
               ))}
             </div>
           )}
