@@ -34,9 +34,9 @@ export function Catalog() {
   }
 
   return (
-    <section id="catalogo" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12">
+    <section id="catalogo" className="mx-auto max-w-screen-2xl scroll-mt-20 px-4 py-12">
       <h2 className="font-serif text-4xl">Catálogo</h2>
-      <p className="text-muted-foreground">Precios por unidad. Colores a elección según stock de filamento.</p>
+      <p className="text-muted-foreground">Precios por unidad y al por mayor. Colores a elección según stock de filamento.</p>
 
       <div className="md:mt-6 md:grid md:grid-cols-[14rem_1fr] md:items-start md:gap-8">
       <div className="sticky top-[76px] z-20 -mx-4 mt-4 flex gap-2 bg-background px-4 py-3 md:top-[92px] md:mx-0 md:mt-0 md:max-h-[calc(100dvh-108px)] md:flex-col md:overflow-y-auto md:p-0">
@@ -82,7 +82,7 @@ export function Catalog() {
 
       {filtrados.length === 0 && <p className="mt-8">No encontramos productos con esa búsqueda.</p>}
 
-      <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4">
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {filtrados.slice(0, cuantos).map((p) => (
           <li key={p.id} className="flex flex-col overflow-hidden rounded-2xl border-2 border-primary bg-card">
             <button type="button" onClick={() => setAbierto(p)} className="flex flex-1 flex-col text-left">
@@ -93,11 +93,16 @@ export function Catalog() {
                 <span className="line-clamp-2 font-serif leading-snug">{p.nombre}</span>
                 <span className="line-clamp-2 text-sm text-muted-foreground">{p.detalle}</span>
                 <span className="text-xl font-extrabold">{formatoCLP(p.precio)}</span>
+                {p.precio_mayor && p.min_mayor && <span className="text-sm font-bold">{formatoCLP(p.precio_mayor)} c/u desde {p.min_mayor}</span>}
                 <span className="text-sm font-bold underline">Ver detalle</span>
               </span>
             </button>
             <div className="px-3 pb-3">
-              <BotonAgregar id={p.id} />
+              {p.colores?.length ? (
+                <button type="button" onClick={() => setAbierto(p)} className="w-full rounded-lg bg-primary px-2 py-2.5 text-sm font-bold text-primary-foreground">Elegir color</button>
+              ) : (
+                <BotonAgregar id={p.id} />
+              )}
             </div>
           </li>
         ))}
@@ -143,6 +148,7 @@ function BotonAgregar({ id }: { id: string }) {
 function Ficha({ p, cerrar }: { p: Product; cerrar: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const [foto, setFoto] = useState(p.foto)
+  const [color, setColor] = useState(p.colores?.[0] ?? '')
   const fotos = [p.foto, ...(p.extras ?? [])]
 
   useEffect(() => {
@@ -195,7 +201,16 @@ function Ficha({ p, cerrar }: { p: Product; cerrar: () => void }) {
           <h3 className="font-serif text-2xl">{p.nombre}</h3>
           <p className="text-3xl font-extrabold">{formatoCLP(p.precio)}</p>
           <p className="whitespace-pre-line leading-relaxed">{p.detalle}</p>
-          <BotonAgregar id={p.id} />
+          {p.precio_mayor && p.min_mayor && <p className="font-bold">Por mayor: {formatoCLP(p.precio_mayor)} c/u desde {p.min_mayor} unidades</p>}
+          {!!p.colores?.length && (
+            <div role="group" aria-label="Color" className="flex flex-wrap gap-2">
+              {p.colores.map((c) => (
+                <button key={c} type="button" aria-pressed={color === c} onClick={() => setColor(c)}
+                  className={cn('rounded-full border-2 border-primary px-4 py-1.5 text-sm font-bold', color === c && 'bg-primary text-primary-foreground')}>{c}</button>
+              ))}
+            </div>
+          )}
+          <BotonAgregar id={color ? `${p.id}::${color}` : p.id} />
         </div>
       </div>
     </dialog>

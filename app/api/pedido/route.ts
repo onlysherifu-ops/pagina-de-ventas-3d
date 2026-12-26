@@ -1,7 +1,8 @@
-import { ENVIOS, formatoCLP } from '@/lib/products'
+import { lineasDe } from '@/lib/precios'
+import { formatoCLP } from '@/lib/products'
 import { getProductos } from '@/lib/get-productos'
 
-const MAX_POR_PRODUCTO = 20
+const MAX_POR_PRODUCTO = 100
 
 type Body = {
   items?: unknown
@@ -40,10 +41,10 @@ export async function POST(req: Request) {
   const comuna = texto(body.comuna, 80)
   const ciudad = texto(body.ciudad, 80)
   const region = texto(body.region, 80)
-  const envio = texto(body.envio, 40)
+  const envio = 'A coordinar por WhatsApp'
   const comentario = texto(body.comentario, 1000, false)
 
-  if (!nombre || !email || !whatsapp || !calle || !comuna || !ciudad || !region || !envio) {
+  if (!nombre || !email || !whatsapp || !calle || !comuna || !ciudad || !region) {
     return Response.json({ ok: false, error: 'Completa todos los datos obligatorios.' }, { status: 400 })
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -52,19 +53,16 @@ export async function POST(req: Request) {
   if (!/^[+\d\s()-]{8,20}$/.test(whatsapp)) {
     return Response.json({ ok: false, error: 'El WhatsApp no es válido.' }, { status: 400 })
   }
-  if (!(ENVIOS as readonly string[]).includes(envio)) {
-    return Response.json({ ok: false, error: 'Método de envío inválido.' }, { status: 400 })
-  }
 
   const PRODUCTOS = await getProductos()
-  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > PRODUCTOS.length) {
+  if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 100) {
     return Response.json({ ok: false, error: 'Tu carrito está vacío.' }, { status: 400 })
   }
 
   const cantidades = new Map<string, number>()
   for (const raw of body.items) {
     const item = raw as { id?: unknown; cantidad?: unknown }
-    const producto = PRODUCTOS.find((p) => p.id === item.id)
+    const producto = lineasDe(PRODUCTOS, { [String(item.id)]: 1 })[0]?.product
     const cantidad = item.cantidad
     if (!producto || typeof cantidad !== 'number' || !Number.isInteger(cantidad) || cantidad < 1) {
       return Response.json({ ok: false, error: 'Hay un producto inválido en el carrito.' }, { status: 400 })
@@ -79,10 +77,8 @@ export async function POST(req: Request) {
     cantidades.set(producto.id, total)
   }
 
-  const lineas = [...cantidades].map(([id, cantidad]) => {
-    const p = PRODUCTOS.find((x) => x.id === id)!
-    return { nombre: p.nombre, cantidad, precio: p.precio, total: p.precio * cantidad }
-  })
+  const lineas = lineasDe(PRODUCTOS, Object.fromEntries(cantidades)).map(({ product: p, cantidad }) => (
+    { nombre: p.nombre, cantidad, precio: p.precio, total: p.precio * cantidad }))
   const subtotal = lineas.reduce((s, l) => s + l.total, 0)
 
   const ahora = new Date()

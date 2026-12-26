@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ENVIOS, formatoCLP } from '@/lib/products'
+import { formatoCLP } from '@/lib/products'
 import { useCart } from './cart-context'
 
 const REGIONES = [
@@ -108,14 +108,6 @@ export function CheckoutForm({ onSuccess }: { onSuccess: (numero: string) => voi
           <select name="region" required defaultValue="Metropolitana" className={inputClass}>
             {REGIONES.map((r) => (
               <option key={r}>{r}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 font-bold">
-          Envío
-          <select name="envio" required className={inputClass}>
-            {ENVIOS.map((e) => (
-              <option key={e}>{e}</option>
             ))}
           </select>
         </label>

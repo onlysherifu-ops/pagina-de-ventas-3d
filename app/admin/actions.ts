@@ -58,6 +58,10 @@ export async function guardar(f: FormData) {
     values (${id}, ${nombre}, ${categoria}, ${precio}, ${detalle}, ${foto}, ${extras})
     on conflict (id) do update set nombre = excluded.nombre, categoria = excluded.categoria,
       precio = excluded.precio, detalle = excluded.detalle, foto = excluded.foto, extras = excluded.extras`
+  const colores = campo(f, 'colores').split(',').map((c) => c.trim().replaceAll('::', ' ')).filter(Boolean)
+  const mayor = Math.floor(Number(campo(f, 'precio_mayor'))) || null
+  const minimo = Math.floor(Number(campo(f, 'min_mayor'))) || null
+  await db()`update productos set precio_mayor = ${mayor}, min_mayor = ${minimo}, colores = ${colores} where id = ${id}`
   revalidatePath('/')
   redirect('/admin')
 }

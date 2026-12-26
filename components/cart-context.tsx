@@ -2,9 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { type Product } from '@/lib/products'
+import { lineasDe } from '@/lib/precios'
 import { useProductos } from './productos-context'
 
-export const MAX_POR_PRODUCTO = 20
+export const MAX_POR_PRODUCTO = 100
 
 type CartLine = { product: Product; cantidad: number }
 
@@ -58,10 +59,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const clear = useCallback(() => setItems({}), [])
 
   const value = useMemo(() => {
-    const lines = PRODUCTOS.filter((p) => items[p.id]).map((product) => ({
-      product,
-      cantidad: items[product.id],
-    }))
+    const lines = lineasDe(PRODUCTOS, items)
     return {
       lines,
       totalUnidades: lines.reduce((s, l) => s + l.cantidad, 0),

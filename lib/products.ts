@@ -5,6 +5,9 @@ export type Product = {
   precio: number
   detalle: string
   foto: string
+  precio_mayor?: number | null
+  min_mayor?: number | null
+  colores?: string[]
   extras?: string[]
 }
 

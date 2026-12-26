@@ -74,6 +74,9 @@ function Formulario({ p }: { p?: Product }) {
       <input className={input} name="nombre" placeholder="Nombre" aria-label="Nombre" defaultValue={p?.nombre} required />
       <input className={input} name="categoria" placeholder="Categoría" aria-label="Categoría" defaultValue={p?.categoria} required />
       <input className={input} name="precio" type="number" min="1" placeholder="Precio en pesos" aria-label="Precio" defaultValue={p?.precio} required />
+      <input className={input} name="precio_mayor" type="number" min="1" placeholder="Precio por mayor c/u (opcional)" aria-label="Precio por mayor" defaultValue={p?.precio_mayor ?? ''} />
+      <input className={input} name="min_mayor" type="number" min="2" placeholder="Desde cuántas unidades" aria-label="Mínimo por mayor" defaultValue={p?.min_mayor ?? ''} />
+      <input className={input} name="colores" placeholder="Colores separados por coma: Rosa, Negro, Violeta" aria-label="Colores" defaultValue={p?.colores?.join(', ')} />
       <textarea className={input} name="detalle" placeholder="Descripción" aria-label="Descripción" defaultValue={p?.detalle} />
       <Fotos key={p ? [p.foto, ...(p.extras ?? [])].join() : 'nuevo'} actuales={p ? [p.foto, ...(p.extras ?? [])] : []} />
       <button className={boton}>Guardar</button>

@@ -9,7 +9,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-30 border-b-4 border-accent bg-primary text-primary-foreground">
-      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
+      <div className="mx-auto flex max-w-screen-2xl items-center gap-4 px-4 py-3">
         <a href="#inicio" className="flex items-center gap-3">
           <Image src="/images/logo.jpg" alt="" width={48} height={48} className="rounded-lg" priority />
           <span className="font-serif text-2xl leading-none">ILYON3D</span>
